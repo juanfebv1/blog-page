@@ -4,12 +4,24 @@ from rest_framework.validators import ValidationError
 
 class PostSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='author.username', read_only=True)
+    email = serializers.CharField(source='author.email', read_only=True)
+    team = serializers.IntegerField(source='author.team.id', read_only=True)
+    team_name = serializers.CharField(source='author.team.name', read_only=True)
+    count_likes = serializers.SerializerMethodField('countLikes')
+    count_comments = serializers.SerializerMethodField('countComments')
+
 
     class Meta:
         model = Post
-        fields = ['id', 'title', 'content', 'username', 'posted_on', 'authenticated_permission','team_permission','public_permission']
+        fields = ['id', 'title', 'content', 'username', 'email', 'team', 'team_name','posted_on', 'authenticated_permission','team_permission','public_permission', 'count_likes', 'count_comments']
 
+    def countLikes(self, obj):
+        return Like.objects.filter(post=obj).count()
 
+    def countComments(self, obj):
+        post_id = obj.id
+        return Comment.objects.filter(post=obj).count()
+    
     def validate(self, attrs):
         authenticated_permission = attrs.get('authenticated_permission', 0)
         team_permission = attrs.get('team_permission', 0)
@@ -26,9 +38,12 @@ class PostSerializer(serializers.ModelSerializer):
         return super().validate(attrs)
     
 class LikeSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.CharField(source='user.email', read_only=True)
+
     class Meta:
         model = Like
-        fields = '__all__'
+        fields = ['id', 'post', 'user', 'username', 'email', 'liked_at']
 
     def validate(self, attrs):
         user = self.context['request'].user
@@ -42,7 +57,9 @@ class LikeSerializer(serializers.ModelSerializer):
 
 class CommentSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.CharField(source='user.email', read_only=True)
 
     class Meta:
         model = Comment
-        fields = ['id', 'post', 'username', 'content'] 
+        fields = ['id', 'post', 'user', 'username', 'email', 'content', 'commented_at'] 
+

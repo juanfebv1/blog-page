@@ -22,6 +22,7 @@ class CustomUserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('role', 'admin')
 
         if extra_fields.get('is_staff') is not True:
             raise ValueError(_('Superuser must have is_staff=True.'))
@@ -54,7 +55,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     
     def save(self, *args, **kwargs):
         if not self.team:
-            self.team = Team.objects.get_or_create(name="default_team")[0]
+            self.team = Team.objects.get_or_create(name="Default Team")[0]
         try:
             identify_hasher(self.password) 
         except ValueError:

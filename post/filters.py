@@ -1,8 +1,9 @@
-from .models import Post, Like
+from .models import Post, Like, Comment
 from django.db.models import Q
 from django_filters import rest_framework as filters
 from rest_framework.exceptions import NotFound, ParseError, PermissionDenied
 from user.models import CustomUser as User
+from typing import Union
 
 class PostAccessFilter:
     def get_accessible_posts_for(user):
@@ -21,7 +22,7 @@ class PostAccessFilter:
             Q(authenticated_permission__gte=1) |
             Q(public_permission=True)
         ).distinct()
-    
+
 
 def get_queryset_aux(request, CLASS):
     accesible_posts = PostAccessFilter.get_accessible_posts_for(user=request.user)
@@ -29,8 +30,11 @@ def get_queryset_aux(request, CLASS):
 
     post_id = request.query_params.get('post')
     if post_id is not None:
-        if not post_id.isdigit():
-            raise ParseError("Invalid post ID.")
+        try:
+            post_id = int(post_id)
+        # Safe to use post_id now
+        except ValueError:
+            raise ParseError("Invalid Post Id")
         if not Post.objects.filter(id=post_id).exists():
             raise NotFound("Post not found")
         try:

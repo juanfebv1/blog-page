@@ -3,25 +3,25 @@ from rest_framework.response import Response
 
 def generate_paginated_response(response, data):
         return Response({
-        'prev page' : response.get_previous_link(),
-        'next page' : response.get_next_link(),
-        'current page' : response.page.number,
+        'prevPage' : response.get_previous_link(),
+        'nextPage' : response.get_next_link(),
+        'currentPage' : response.page.number,
         'pages' : response.page.paginator.num_pages,
         'count' : response.page.paginator.count,
         'results' : data
         })
 
-class PostCommentsPagination(PageNumberPagination):
+class CustomPagination(PageNumberPagination):
+    page_size_query_param = 'page_size'
+    def get_paginated_response(self, data):
+        return generate_paginated_response(self, data)
+
+
+class PostPagination(CustomPagination):
     page_size = 10
-    page_size_query_param = 'page_size'
 
-    def get_paginated_response(self, data):
-        return generate_paginated_response(self, data)
+class LikePagination(CustomPagination):
+    page_size = 15
 
-
-class LikePagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = 'page_size'
-
-    def get_paginated_response(self, data):
-        return generate_paginated_response(self, data)
+class CommentPagination(CustomPagination):
+     page_size = 5

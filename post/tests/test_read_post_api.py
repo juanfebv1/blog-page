@@ -291,7 +291,7 @@ class TestReadListPost:
         posts = [post['id'] for post in response.data['results']]
         expected_pagination = 10
         assert response.data["count"] == 100
-        assert response.data["next page"] is not None
+        assert response.data["nextPage"] is not None
         assert len(posts) == expected_pagination
 
 

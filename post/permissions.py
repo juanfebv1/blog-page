@@ -19,7 +19,7 @@ class PostPermissions(permissions.BasePermission):
             return self.has_write_access(request.user, obj)
 
     # Determine if the user has read access to the object
-    def has_read_access(self, user, obj):
+    def has_read_access(self, user, obj):                                                                                           
         READ_ONLY = 1
         # Public posts are always readable
         if obj.public_permission:

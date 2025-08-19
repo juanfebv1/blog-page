@@ -1,11 +1,14 @@
+from rest_framework.decorators import action
 from rest_framework.viewsets import ModelViewSet
 from .serializers import PostSerializer, LikeSerializer, CommentSerializer
 from .models import Post, Like, Comment
 from .permissions import PostPermissions, LikeAndCommentPermissions
 from .filters import PostAccessFilter, get_queryset_aux
 from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.response import Response
 
-from .pagination import LikePagination, PostCommentsPagination
+# from .pagination import PostCursorPagination, CommentCursorPagination, LikeCursorPagination
+from .pagination import PostPagination, LikePagination, CommentPagination
 from rest_framework.exceptions import PermissionDenied
 
 
@@ -13,12 +16,22 @@ class PostViewSet(ModelViewSet):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [PostPermissions]
-    pagination_class = PostCommentsPagination
+    pagination_class = PostPagination
+
+    @action(methods=['GET'], detail=True, url_path='liked')
+    def hasLiked(self, request, pk=None):
+        user = request.user
+        liked = Like.objects.filter(user=user, post_id=pk).exists()
+        return Response({'liked': liked})
     
     def get_queryset(self):
         accessible_posts = PostAccessFilter.get_accessible_posts_for(user=self.request.user).order_by('-posted_on')
         post_id = self.kwargs.get('pk')
         if post_id is not None:
+            try:
+                post = int(post_id)
+            except:
+                raise NotFound("Invalid pk")
             try:
                 # Check if the post is accessible directly
                 post = accessible_posts.get(id=post_id)
@@ -49,9 +62,8 @@ class LikeViewSet(ModelViewSet):
     pagination_class = LikePagination
 
     def get_queryset(self):
-        return get_queryset_aux(self.request, Like)
+        return get_queryset_aux(self.request, Like).order_by('liked_at')
     
-
     def perform_create(self, serializer):
         post = serializer.validated_data['post']
         user = self.request.user
@@ -68,10 +80,10 @@ class CommentViewSet(ModelViewSet):
     serializer_class = CommentSerializer
     http_method_names = ['get', 'head', 'post', 'delete']
     permission_classes = [LikeAndCommentPermissions]
-    pagination_class = PostCommentsPagination
+    pagination_class = CommentPagination
     
     def get_queryset(self):
-        return get_queryset_aux(self.request, Comment)
+        return get_queryset_aux(self.request, Comment).order_by('commented_at')
 
     def perform_create(self, serializer):
         post = serializer.validated_data['post']
